@@ -1,58 +1,62 @@
-# Имитационная модель: вычислительная проверка контрпримера к Conjecture 4.1
+# Imitation model on finite projective planes
 
-Реализация по техническому заданию `TZ`: имитационная модель SI-процесса и
-информационных множеств на конечных проективных плоскостях
-$\mathrm{PG}(2,q)$, $q \in \{2,4,8,16,32\}$, с проверкой теоретических
-формул для дисперсии $V_q(t)$, верхних границ $U_q^c=1/(4q)$ (read-$(q+1)$,
-консервативная, по ТЗ) и $U_q^s=1/(4(q+1))$ (read-$q$, более сильная) и
-средней вероятности пересечения информационных множеств $\Theta_q(t)$.
+Simulation of an SI process and of information sets on finite projective
+planes `PG(2,q)` for `q in {2, 4, 8, 16, 32}`, verifying the theoretical
+formulas for the variance `V_q(t)`, the upper bounds
+`U_q^c = 1/(4q)` (read-(q+1), conservative) and `U_q^s = 1/(4(q+1))`
+(read-q, tighter), and the mean intersection probability of information sets
+`Theta_q(t)`.
 
-## Структура
+The experiment confirms that the analytic formulas agree with the numerical
+results (variance tends to 0, `Theta_q` tends to `a^2 > 0`, `q V_q` tends to
+`a^2/4`). It is not an independent proof of the theorems.
+
+## Structure
 
 ```
-TZ                  техническое задание
-main.py             CLI: проверки + эксперимент + артефакты
+main.py                 CLI: checks + experiment + artifacts
 sim/
-  field.py          арифметика поля GF(2^k)
-  geometry.py       конструкция проективной плоскости PG(2,q)
-  model.py          агрегированная модель SI-процесса и информационных множеств
-  checks.py         автоматические проверки (п. 6, п. 8 ТЗ)
-  experiment.py     драйвер эксперимента, CSV, графики, отчёт
+  field.py              arithmetic of the field GF(2^k)
+  geometry.py           construction of the projective plane PG(2,q)
+  model.py              aggregated model of the SI process and information sets
+  checks.py             automatic checks
+  experiment.py         experiment driver, CSV, figures, report
 results/
-  results.csv       таблица результатов
-  results.json      результаты в JSON
-  report.md         итоговый отчёт
-  plots/            графики PNG
-experiment.ipynb    воспроизводимый notebook (аналог сценария)
+  results.csv           results table
+  results.json          results in JSON
+  report.md             full report
+  plots/                PNG figures
+experiment.ipynb        reproducible notebook (equivalent to the script)
 ```
 
-## Установка
+## Installation
 
-Требуется Python 3.10+ и библиотеки:
+Python 3.10+ with:
 
 ```
 pip install numpy pandas matplotlib
 ```
 
-Jupyter для notebook не обязателен.
+Jupyter is not required for the script.
 
-## Запуск
+## Usage
 
 ```
-python main.py                   # полный прогон: проверки + N=100000, seed=0
-python main.py --quick           # быстрый прогон (N=5000)
+python main.py                   # full run: checks + N=100000, seed=0
+python main.py --quick           # quick run (N=5000)
 python main.py --runs 20000 --seed 42 --outdir results
-python main.py --checks-only     # только автоматические проверки (п. 6, п. 8)
-python main.py --skip-checks     # без проверок, только эксперимент
+python main.py --checks-only     # automatic checks only
+python main.py --skip-checks     # experiment only, no checks
 ```
 
-Артефакты после запуска: `results/results.csv`, `results/results.json`,
+Artifacts after a run: `results/results.csv`, `results/results.json`,
 `results/report.md`, `results/plots/*.png`.
 
-## Воспроизводимость
+## Reproducibility
 
-Генератор `numpy.random.default_rng`; для SI-части и информационных множеств
-используются два отдельных потока, порождаемых из общего `--seed` стандартным
-механизмом NumPy `numpy.random.SeedSequence.spawn(2)` (независимость потоков
-обеспечивается конструкцией генератора). Повторный запуск с тем же `--seed`
-полностью воспроизводит результат; другой `--seed` даёт независимую выборку.
+Randomness uses `numpy.random.default_rng`. Two separate streams, one for the
+SI part and one for the information sets, are derived from the common
+`--seed` with `numpy.random.SeedSequence.spawn(2)` (independence of the
+streams is ensured by the generator construction). Rerunning with the same
+`--seed` reproduces the results exactly; a different `--seed` gives an
+independent sample.

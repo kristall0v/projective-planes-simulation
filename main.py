@@ -1,4 +1,4 @@
-"""CLI entry point for the imitation-model experiment (TZ, Sections 1-10).
+"""CLI entry point for the imitation-model experiment.
 
 Usage examples:
     python main.py                 # full run: checks + N=100000, seed=0
@@ -16,19 +16,19 @@ from sim import checks, experiment, model
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Имитационная модель на проективных плоскостях")
+    parser = argparse.ArgumentParser(description="Imitation model on projective planes")
     parser.add_argument("--checks-only", action="store_true",
-                        help="только автоматические проверки (п.6, п.8)")
+                        help="run only the automatic checks")
     parser.add_argument("--skip-checks", action="store_true",
-                        help="пропустить автоматические проверки")
+                        help="skip the automatic checks")
     parser.add_argument("--runs", type=int, default=None,
-                        help="число прогонов N (по умолчанию 100000)")
+                        help="number of runs N (default 100000)")
     parser.add_argument("--quick", action="store_true",
-                        help="быстрый прогон: N=5000")
+                        help="quick run with N=5000")
     parser.add_argument("--seed", type=int, default=0,
-                        help="seed генератора (по умолчанию 0)")
+                        help="RNG seed (default 0)")
     parser.add_argument("--outdir", default="results",
-                        help="каталог для результатов")
+                        help="output directory for results")
     args = parser.parse_args()
 
     N = args.runs if args.runs else (5000 if args.quick else 100000)
@@ -40,37 +40,37 @@ def main():
     t0 = time.time()
 
     if not args.skip_checks:
-        print("[1/4] Автоматические проверки (п.6, п.8) ...")
+        print("[1/4] Running automatic checks ...")
         res = checks.run_all_checks()
         ok = all(status == "OK" for _, status in res)
-        print(f"      Все проверки пройдены: {ok}")
+        print(f"      All checks passed: {ok}")
         if not ok:
             sys.exit(1)
     else:
-        print("[1/4] Проверки пропущены (--skip-checks)")
+        print("[1/4] Checks skipped (--skip-checks)")
 
-    print(f"[2/4] Эксперимент: q={experiment.QS}, N={N}, seed={args.seed} (п.7)")
+    print(f"[2/4] Experiment: q={experiment.QS}, N={N}, seed={args.seed}")
     df, _ = experiment.run_all(N, seed=args.seed)
-    print("      Эксперимент завершён")
+    print("      Experiment finished")
 
-    print("[3/4] Сохранение артефактов: CSV, JSON, графики (п.9, п.10)")
+    print("[3/4] Saving artifacts: CSV, JSON, figures")
     csv_path = os.path.join(outdir, "results.csv")
     json_path = os.path.join(outdir, "results.json")
     experiment.save_csv(df, csv_path)
     experiment.save_json(df, json_path)
     plot_paths = experiment.make_plots(df, plots_dir)
 
-    print("[4/4] Генерация отчёта (п.9)")
+    print("[4/4] Generating the report")
     report_path = experiment.write_report(df, outdir, N=N, seed=args.seed,
                                           plot_files=plot_paths)
-    print(f"      Отчёт: {os.path.relpath(report_path)}")
+    print(f"      Report: {os.path.relpath(report_path)}")
 
     print()
     summary = df[["q", "m", "N", "var_xi_hat", "var_xi_theory", "U_q",
                   "theta_hat", "theta_theory", "q_var_hat"]]
     print(summary.to_string(index=False))
     print()
-    print(f"Всего затрачено {time.time() - t0:.1f} с")
+    print(f"Total time: {time.time() - t0:.1f} s")
 
 
 if __name__ == "__main__":

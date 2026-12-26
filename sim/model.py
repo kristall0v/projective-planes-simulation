@@ -3,7 +3,7 @@
 Aggregation argument (Section 8 of the TZ):
 --------------------------------------------
 For the SI part the state of an observed line is Y_L = B_{p(L)} * E_L, where
-p(L) = L ∩ L0.  The joint law of (Y_L) depends on the geometry only through
+p(L) = L cap L0.  The joint law of (Y_L) depends on the geometry only through
 the partition of the m observed lines into the q+1 groups {lines through p,
 p in L0}, each group being of size q (structural check 6).  Permuting line
 labels inside a group leaves the distribution of xi invariant because the

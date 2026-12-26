@@ -1,5 +1,5 @@
-"""Experiment driver: runs the simulation for all q, exports the CSV table
-and produces the three PNG figures required by Section 9 of the TZ."""
+"""Experiment driver: runs the simulation for all q, exports the CSV table,
+produces the three PNG figures and generates the Markdown report."""
 
 import json
 import os
@@ -47,17 +47,17 @@ def make_plots(df, outdir, dpi=150):
     q = df["q"].values
 
     fig, ax = plt.subplots(figsize=(7, 5))
-    ax.plot(q, df["var_xi_hat"], "o-", label=r"$\widehat V_q$ (эксперимент)")
-    ax.plot(q, df["var_xi_theory"], "s--", label=r"$V_q(t)$ (теория)")
-    ax.plot(q, df["U_q"], "^:", label=r"$U_q^{c}=1/(4q)$ (read-$(q+1)$, консервативная)")
-    ax.plot(q, df["U_q_strong"], "v-.", label=r"$U_q^{s}=1/(4(q+1))$ (read-$q$)")
+    ax.plot(q, df["var_xi_hat"], "o-", label=r"$\widehat V_q$ (experiment)")
+    ax.plot(q, df["var_xi_theory"], "s--", label=r"$V_q(t)$ (theory)")
+    ax.plot(q, df["U_q"], "^:", label=r"$U_q^c = 1/(4q)$, read-$(q+1)$ (conservative)")
+    ax.plot(q, df["U_q_strong"], "v-.", label=r"$U_q^s = 1/(4(q+1))$, read-$q$")
     ax.set_xscale("log", base=2)
     ax.set_yscale("log")
     ax.set_xticks(q)
     ax.set_xticklabels([str(int(x)) for x in q])
     ax.set_xlabel(r"$q$")
-    ax.set_ylabel("дисперсия доли заражённых прямых")
-    ax.set_title("Дисперсия $\\widehat V_q$: эксперимент, теория, границы")
+    ax.set_ylabel("variance of the infected-line fraction")
+    ax.set_title(r"Variance $\widehat V_q$: experiment, theory, bounds")
     ax.grid(True, which="both", ls=":", alpha=0.5)
     ax.legend()
     fig.tight_layout()
@@ -65,16 +65,16 @@ def make_plots(df, outdir, dpi=150):
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 5))
-    ax.plot(q, df["theta_hat"], "o-", label=r"$\widehat\Theta_q$ (эксперимент)")
-    ax.plot(q, df["theta_theory"], "s--", label=r"$\Theta_q(t)$ (теория)")
+    ax.plot(q, df["theta_hat"], "o-", label=r"$\widehat\Theta_q$ (experiment)")
+    ax.plot(q, df["theta_theory"], "s--", label=r"$\Theta_q(t)$ (theory)")
     ax.axhline(df["a"].iloc[0] ** 2, color="k", ls=":", lw=1,
-               label=r"предел $a^2$")
+               label=r"limit $a^2$")
     ax.set_xscale("log", base=2)
     ax.set_xticks(q)
     ax.set_xticklabels([str(int(x)) for x in q])
     ax.set_xlabel(r"$q$")
     ax.set_ylabel(r"$\Theta_q$")
-    ax.set_title("Средняя вероятность пересечения информационных множеств")
+    ax.set_title("Mean intersection probability of information sets")
     ax.grid(True, which="both", ls=":", alpha=0.5)
     ax.legend()
     fig.tight_layout()
@@ -82,16 +82,16 @@ def make_plots(df, outdir, dpi=150):
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7, 5))
-    ax.plot(q, df["q_var_hat"], "o-", label=r"$q\widehat V_q$ (эксперимент)")
-    ax.plot(q, df["q_var_theory"], "s--", label=r"$qV_q(t)$ (теория)")
+    ax.plot(q, df["q_var_hat"], "o-", label=r"$q\widehat V_q$ (experiment)")
+    ax.plot(q, df["q_var_theory"], "s--", label=r"$qV_q(t)$ (theory)")
     ax.axhline(df["asymptotic_limit"].iloc[0], color="k", ls=":", lw=1,
-               label=r"предел $a^2/4$")
+               label=r"limit $a^2/4$")
     ax.set_xscale("log", base=2)
     ax.set_xticks(q)
     ax.set_xticklabels([str(int(x)) for x in q])
     ax.set_xlabel(r"$q$")
     ax.set_ylabel(r"$qV_q$")
-    ax.set_title(r"Асимптотика $qV_q \to a^2/4$")
+    ax.set_title(r"Asymptotics $qV_q \to a^2/4$")
     ax.grid(True, which="both", ls=":", alpha=0.5)
     ax.legend()
     fig.tight_layout()
@@ -144,10 +144,6 @@ def write_report(df, outdir, N, seed, plot_files):
     lam = model.LAMBDA
     t = model.T
 
-    u_s_tex = r"U_q^{\mathrm{s}}"
-    u_s_formula = r"$U_q^{\mathrm{s}}(t)=\dfrac{q}{4q(q+1)}=\dfrac{1}{4(q+1)}$"
-    ci_se_tex = r"$\widehat V_q \pm 1.96\,\sqrt{\widehat{\mathrm{Var}}(s^2)}$"
-
     rel_err_v = max(abs(r["var_xi_hat"] - r["var_xi_theory"]) / r["var_xi_theory"]
                     for _, r in df.iterrows())
     rel_err_t = max(abs(r["theta_hat"] - r["theta_theory"]) / r["theta_theory"]
@@ -155,247 +151,246 @@ def write_report(df, outdir, N, seed, plot_files):
 
     fig_names = [os.path.basename(p) for p in plot_files]
 
-    report = f"""# Отчёт: вычислительная проверка контрпримера к Conjecture 4.1
+    report = f"""# Report: computational verification of a counterexample to Conjecture 4.1
 
-## 1. Цель работы (п. 1 ТЗ)
+## 1. Goal
 
-Реализована имитационная модель на последовательности конечных проективных
-плоскостей $\\mathrm{{PG}}(2,q)$ и проверены два теоретических результата:
+A simulation model on a sequence of finite projective planes PG(2,q) is
+implemented and the following two theoretical results are checked:
 
-1. дисперсия доли заражённых наблюдаемых прямых $V_q(t)$ стремится к нулю;
-2. средняя вероятность пересечения информационных множеств $\\Theta_q(t)$
-   стремится к положительной константе $a^2$;
+1. the variance of the infected observed-line fraction `V_q(t)` tends to 0;
+2. the mean intersection probability of information sets `Theta_q(t)` tends
+   to a positive constant `a^2`;
 
-а также асимптотика $qV_q(t)\\to a^2/4$. Эксперимент подтверждает согласованность
-аналитических формул с численными результатами и не является самостоятельным
-доказательством теорем.
+together with the asymptotics `q V_q(t) -> a^2/4`. The experiment confirms
+consistency of the analytic formulas with the numerical results; it is not an
+independent proof of the theorems.
 
-## 2. Математическая модель (п. 2–4 ТЗ)
+## 2. Mathematical model
 
-Порядки плоскостей: $q\\in\\{{2,4,8,16,32\\}}$. Для каждой плоскости число точек и
-прямых равно $q^2+q+1$, каждая прямая содержит $q+1$ точек, любые две различные
-прямые пересекаются ровно в одной точке. Выделена прямая $L_0$ (в конструкции —
-прямая $z=0$); наблюдаемые прямые $W_q=\\mathcal{{L}}_q\\setminus\\{{L_0\\}}$, их число
-$m=q(q+1)$. Параметры: $\\lambda={lam:g}$, $t={t:g}$, $N={N}$.
+Plane orders: `q in {{2,4,8,16,32}}`. For every plane the number of points and
+lines is `q^2 + q + 1`, every line contains `q + 1` points, and any two
+distinct lines intersect in exactly one point. A distinguished line `L0` is
+chosen (in the construction, the line `z = 0`); the observed lines are
+`W_q = L_q \\ {{L0}}`, and their number is `m = q (q + 1)`.
+Parameters: `lambda = {lam:g}`, `t = {t:g}`, `N = {N}`.
 
-**SI-процесс (п. 3).** Точки на $L_0$ изначально заражены независимо с
-вероятностью $1/2$ ($B_p\\sim\\mathrm{{Bern}}(1/2)$); все остальные точки и все
-прямые здоровы. Заражённая точка заражает инцидентную наблюдаемую прямую с
-интенсивностью $\\lambda$; обратного влияния и выздоровления нет. Для каждой
-наблюдаемой прямой $L$ существует ровно одна точка $p(L)=L\\cap L_0$. Если
-$E_L\\sim\\mathrm{{Bern}}(a)$, $a=1-e^{{-\\lambda t}}$, — индикатор того, что часы
-$p(L)\\to L$ сработали до момента $t$, то состояние прямой есть
-$Y_L=B_{{p(L)}}E_L$. Зависимость между прямыми возникает только через общий
-источник $B_p$ в точке $p(L)\\in L_0$.
+**SI process.** Points on `L0` are initially infected independently with
+probability `1/2` (`B_p ~ Bernoulli(1/2)`); all other points and all lines are
+healthy. An infected point infects an incident observed line with intensity
+`lambda`; there is no reverse influence from lines to points and no recovery.
+For each observed line `L` there is exactly one point `p(L) = L cap L0`. Let
+`E_L ~ Bernoulli(a)` with `a = 1 - exp(-lambda t)` be the indicator that the
+clock `p(L) -> L` fires before time `t`; then the state of the line is
+`Y_L = B_{{p(L)}} * E_L`. Dependence between lines arises only through the
+shared source `B_p` at the point `p(L) in L0`.
 
-**Информационные множества (п. 4).** Моделируются отдельно, независимо от SI-части.
-Для каждой инцидентной пары «точка — наблюдаемая прямая» рассматривается
-независимый пуассоновский процесс интенсивности $\\lambda$, и до момента $t$
-взаимодействие происходит с вероятностью $a$. Множество $H_L(t)$ включает саму
-прямую $L$ и все точки $p\\in L$, от которых взаимодействие к $L$ произошло до $t$.
-Учитываются потенциальные взаимодействия от **всех** точек (здоровых в том числе).
-Для двух различных прямых $L_1,L_2$ с единственной общей точкой $p$
-$$I_{{L_1,L_2}}=\\mathbf 1\\{{p\\to L_1\\le t\\}}\\,\\mathbf 1\\{{p\\to L_2\\le t\\}},$$
-для совпадающих прямых $I_{{L,L}}=1$.
+**Information sets.** Modeled separately, independently of the SI part. For
+each incident pair (point, observed line) an independent Poisson process of
+intensity `lambda` is considered, and an interaction occurs before time `t`
+with probability `a`. The set `H_L(t)` includes the line `L` itself and all
+points `p in L` whose interaction with `L` occurred before `t`. Potential
+interactions from **all** points are taken into account (including healthy
+ones). For two distinct lines `L1, L2` with the unique common point `p`:
+`I_{{L1,L2}} = 1{{p -> L1 before t}} * 1{{p -> L2 before t}}`; for coinciding
+lines `I_{{L,L}} = 1`.
 
-## 3. Математическое обоснование агрегированной реализации (п. 8 ТЗ)
+## 3. Mathematical justification of the aggregated implementation
 
-Полная геометрия строится (см. раздел 5), однако основной эксперимент выполняется
-в **агрегированной** форме, математически эквивалентной исходной конструкции.
+The full geometry is constructed (Section 5), but the main experiment runs in
+an **aggregated** form that is mathematically equivalent to the original
+construction.
 
-**SI-часть.** Совместное распределение $(Y_L)$ зависит от геометрии только через
-разбиение $m$ наблюдаемых прямых на $q+1$ групп «прямые через точку $p\\in L_0$»;
-по структурной проверке 6 каждая группа имеет размер ровно $q$. Поскольку
-$B_p$ и $E_L$ независимы в совокупности, а внутригрупповая перенумерация прямых
-не меняет распределения доли $\\xi_I=(1/m)\\sum_L Y_L$, абстрактная модель
-«одно $\\mathrm{{Bern}}(1/2)$ на точку $L_0$ + одно независимое $\\mathrm{{Bern}}(a)$
-на прямую» воспроизводит распределение $\\xi_I$ точно.
+**SI part.** The joint law of `(Y_L)` depends on the geometry only through the
+partition of the `m` observed lines into the `q + 1` groups "lines through the
+point `p in L0`"; by structural check 6 every group has size exactly `q`.
+Since the `B_p` and `E_L` are independent and an in-group renumbering of lines
+does not change the distribution of the fraction `xi_I = (1/m) sum_L Y_L`, the
+abstract model "one `Bernoulli(1/2)` per point of `L0` plus one independent
+`Bernoulli(a)` per line" reproduces the distribution of `xi_I` exactly.
 
-**Информационные множества.** Пересечение $H_{{L_1}}\\cap H_{{L_2}}$ для
-$L_1\\ne L_2$ непусто тогда и только тогда, когда в их единственной общей точке $p$
-сработали часы к обеим прямым. Сумма по всем упорядоченным парам перегруппировывается
-по общим точкам:
-$$\\sum_{{L_1\\ne L_2}} I_{{L_1,L_2}}=2\\sum_p \\binom{{n_p}}{{2}},\\qquad
-n_p=\\#\\{{L\\in W_q: p\\in L,\\ X_{{L,p}}=1\\}},$$
-где $X_{{L,p}}$ — индикатор срабатывания часов пары $(p,L)$. Часы различных пар
-независимы, поэтому $n_p\\sim\\mathrm{{Bin}}(\\deg_p,a)$ независимо по точкам, причём
-$\\deg_p=q$ для $p\\in L_0$ и $\\deg_p=q+1$ для остальных $q^2$ точек. Тогда
-$$\\widehat\\Theta_q=\\frac1{{m^2}}\\left(m+\\sum_p n_p(n_p-1)\\right).$$
+**Information sets.** The intersection `H_{{L1}} cap H_{{L2}}` for `L1 != L2`
+is nonempty iff the clocks toward both lines fire at their unique common point
+`p`. Rearranging the sum over ordered pairs by common points gives
+`sum_{{L1 != L2}} I_{{L1,L2}} = 2 * sum_p C(n_p, 2)`, where
+`n_p = #{{L in W_q : p in L, X_{{L,p}} = 1}}` and `X_{{L,p}}` is the firing
+indicator of the clock of the pair `(p, L)`. The clocks of different pairs are
+independent, so `n_p ~ Binomial(deg_p, a)` independently over points, with
+`deg_p = q` for `p in L0` and `deg_p = q + 1` for the remaining `q^2` points.
+Hence
+`Theta_hat = (1/m^2) * (m + sum_p n_p (n_p - 1))`.
 
-Таким образом, все статистические зависимости, влияющие на три проверяемые
-величины ($\\xi_I$, $\\widehat\\Theta_q$ и их моменты), сохранены: зависимость
-прямых через общий источник $B_p$ в SI-части и корректный учёт единственной общей
-точки каждой пары прямых в информационной части. Эквивалентность подтверждена
-автоматическими тестами (раздел 5).
+Thus all statistical dependencies that affect the three checked quantities
+(`xi_I`, `Theta_hat` and their moments) are preserved: the dependence of lines
+through the shared source `B_p` in the SI part, and the correct account of the
+unique common point of every pair of lines in the information part.
+Equivalence is confirmed by the automatic tests (Section 5).
 
-## 4. Теоретические формулы (п. 5 ТЗ)
+## 4. Theoretical formulas
 
-При $a=1-e^{{-\\lambda t}}={a:.6f}$:
+With `a = 1 - exp(-lambda t) = {a:.6f}`:
 
-- дисперсия: $V_q(t)=\\dfrac{{a(1-a)}}{{2q(q+1)}}+\\dfrac{{a^2}}{{4(q+1)}}$;
-- верхняя граница (read-$(q+1)$ оценка, требуется ТЗ):
-  $U_q(t)=\\dfrac{{q+1}}{{4q(q+1)}}=\\dfrac1{{4q}}$;
-- **более сильная граница (read-$q$, добавлена отдельной строкой согласно п. 5 ТЗ)**:
-  {u_s_formula}.
-  Обоснование: состояние прямой $Y_L=B_{{p(L)}}E_L$ зависит от двух независимых
-  входов — общего источника $B_{{p(L)}}$ (используется ровно в $q$ наблюдаемых
-  прямых) и частного $E_L$ (используется в одной прямой). Значит, это семейство
-  read-$q$: каждый вход влияет не более чем на $q$ выходов, и из оценки read-$k$
-  $\\mathrm{{Var}}(\\sum_L Y_L)\\le k\\sum_L\\mathrm{{Var}}(Y_L)\\le k\\cdot m/4$ получаем
-  $V_q\\le k/(4m)$. При $k=q+1$ (каждая точка лежит на $q+1$ прямых) это даёт
-  $1/(4q)$, при $k=q$ — более сильную границу $1/(4(q+1))$. Например, при $q=32$:
-  $U_q=0.0078125$, ${u_s_tex}=0.00757576$, $V_q=0.00313720$.
-  Обе границы — верхние оценки дисперсии; первая сохранена как требуемая ТЗ
-  консервативная граница, вторая добавлена как более точная;
-- средняя вероятность пересечения:
-  $\\Theta_q(t)=\\dfrac1{{q(q+1)}}+\\left(1-\\dfrac1{{q(q+1)}}\\right)a^2$;
-- асимптотики: $V_q(t)\\to 0$, $\\Theta_q(t)\\to a^2={a2:.6f}$,
-  $qV_q(t)\\to a^2/4={asymp:.6f}$.
+- variance: `V_q(t) = a (1 - a) / (2 q (q + 1)) + a^2 / (4 (q + 1))`;
+- conservative read-(q+1) bound: `U_q^c(t) = (q + 1) / (4 q (q + 1)) = 1 / (4 q)`;
+- **stronger read-q bound (listed separately)**: `U_q^s(t) = q / (4 q (q + 1)) = 1 / (4 (q + 1))`.
+  Justification: the state `Y_L = B_{{p(L)}} * E_L` depends on two independent
+  inputs, the shared source `B_{{p(L)}}` (used by exactly `q` observed lines)
+  and the private `E_L` (used once). Hence the family is read-q: every input
+  affects at most `q` outputs, and the read-k variance estimate
+  `Var(sum_L Y_L) <= k * sum_L Var(Y_L) <= k * m / 4` yields `V_q <= k / (4 m)`.
+  With `k = q + 1` (each point lies on `q + 1` lines) this gives `1 / (4 q)`;
+  with `k = q` it gives the stronger bound `1 / (4 (q + 1))`. For example, at
+  `q = 32`: `U_q^c = 0.0078125`, `U_q^s = 0.00757576`, `V_q = 0.00313720`.
+  Both bounds are upper bounds of the variance; the first is kept as the
+  conservative bound, the second is the tighter one;
+- mean intersection probability:
+  `Theta_q(t) = 1 / (q (q + 1)) + (1 - 1 / (q (q + 1))) * a^2`;
+- asymptotics: `V_q(t) -> 0`, `Theta_q(t) -> a^2 = {a2:.6f}`,
+  `q V_q(t) -> a^2 / 4 = {asymp:.6f}`.
 
-## 5. Автоматические проверки (п. 6, п. 8 ТЗ)
+## 5. Automatic checks
 
-Плоскости $\\mathrm{{PG}}(2,q)$ строятся по полю $\\mathrm{{GF}}(2^k)$
-($q=2^k$, неприводимые многочлены: $x+1$, $x^2+x+1$, $x^3+x+1$, $x^4+x+1$,
-$x^5+x^2+1$); точки и прямые — классы эквивалентности ненулевых троек по
-скалярному умножению, инцидентность — нулевое скалярное произведение.
-Выполнены проверки:
+Planes `PG(2,q)` are built over the field `GF(2^k)` with `q = 2^k`
+(irreducible polynomials: `x + 1`, `x^2 + x + 1`, `x^3 + x + 1`, `x^4 + x + 1`,
+`x^5 + x^2 + 1`); points and lines are equivalence classes of nonzero triples
+up to scalar multiplication, incidence is a zero dot product. Performed checks:
 
-1. каждая прямая содержит ровно $q+1$ точек — **пройдено**;
-2. любые две различные прямые пересекаются ровно в одной точке — **пройдено**;
-3. каждая точка принадлежит ровно $q+1$ прямым — **пройдено**;
-4. после исключения $L_0$ остаётся ровно $q(q+1)$ наблюдаемых прямых — **пройдено**;
-5. каждая наблюдаемая прямая пересекает $L_0$ ровно в одной точке — **пройдено**;
-6. каждая точка на $L_0$ принадлежит ровно $q$ наблюдаемым прямым — **пройдено**;
-7. независимость случайных источников: статистические тесты ($\\chi^2$ для
-   таблиц $2\\times2$, размер выборки 200000) **не выявили значимых отклонений
-   от независимости** на уровне значимости 1% (все $p$-значения $>0.01$);
-   тесты не доказывают независимость, тем более совместную — независимость
-   обеспечивается прежде всего конструкцией генератора (раздельные потоки,
-   см. раздел 6), а тесты служат дополнительной диагностикой — **пройдено**;
-8. общий источник в точке пересечения и раздельные часы: для двух прямых,
-   имеющих общую точку $p\\in L_0$, проверено $\\mathbb E[Y_{{L_1}}Y_{{L_2}}]=a^2/2$
-   (общий $B_p$ создаёт положительную корреляцию), тогда как часы
-   $X_{{L_1,p}},X_{{L_2,p}}$ независимы с маргиналами $a$ — **пройдено**.
+1. every line contains exactly `q + 1` points - **passed**;
+2. any two distinct lines intersect in exactly one point - **passed**;
+3. every point belongs to exactly `q + 1` lines - **passed**;
+4. after removing `L0`, exactly `q (q + 1)` observed lines remain - **passed**;
+5. every observed line intersects `L0` in exactly one point - **passed**;
+6. every point on `L0` belongs to exactly `q` observed lines - **passed**;
+7. independence of random sources: chi-square tests for `2 x 2` tables (sample
+   size 200000) **found no significant deviation from independence** at the 1%
+   significance level (all p-values above 0.01); the tests do not prove
+   independence, especially joint independence - independence is ensured first
+   of all by the construction of the generator (separate streams, Section 6),
+   and the tests serve as additional diagnostics - **passed**;
+8. shared source at the intersection point with separate clocks: for two lines
+   with a common point `p in L0`, `E[Y_{{L1}} Y_{{L2}}] = a^2 / 2` is verified
+   (the shared `B_p` creates positive correlation), while the clocks
+   `X_{{L1,p}}`, `X_{{L2,p}}` are independent with marginal probability `a` -
+   **passed**.
 
-Дополнительно (п. 8) выполнены тесты эквивалентности агрегированной реализации:
+Additionally, equivalence tests of the aggregated implementation were run:
 
-- **поточечная эквивалентность**: при одинаковых случайных засевах значения
-  $\\xi_I$ и $\\widehat\\Theta_q$, вычисленные по полной геометрии плоскостей
-  $q=2,4$ и по агрегированным формулам, совпадают точно (позлементно,
-  с точностью до машинной ошибки);
-- **распределительная эквивалентность**: выборочные средние по 200000 прогонам
-  для полной и агрегированной моделей совпадают между собой и с теоретическими
-  значениями с погрешностью менее $5\\cdot10^{{-3}}$.
+- **pointwise equivalence**: with the same random draws, the values of `xi_I`
+  and `Theta_hat` computed on the full geometry of the planes with `q = 2, 4`
+  and by the aggregated formulas coincide exactly (elementwise, up to machine
+  precision);
+- **distributional equivalence**: sample means over 200000 runs for the full
+  and the aggregated models coincide with each other and with the theoretical
+  values within `5e-3`.
 
-Все проверки выполняются автоматически при каждом запуске скрипта.
+All checks run automatically on every invocation of the script.
 
-## 6. Методика эксперимента (п. 7 ТЗ)
+## 6. Experimental methodology
 
-Для каждого $q\\in\\{{2,4,8,16,32\\}}$ проведено $N={N}$ независимых прогонов.
-В каждом прогоне: (1) генерируются начальные состояния $B_p$ точек на $L_0$;
-(2) моделируется заражение наблюдаемых прямых через независимые $E_L$;
-(3) вычисляется доля заражённых прямых $\\xi_I$; (4) формируются информационные
-множества (в агрегированной форме — числа $n_p$); (5) вычисляется доля
-упорядоченных пар с пересекающимися информационными множествами
-$\\widehat\\Theta_q$ (включая диагональные пары).
+For each `q in {{2,4,8,16,32}}`, `N = {N}` independent runs are performed. In
+every run: (1) the initial states `B_p` of the points on `L0` are generated;
+(2) the infection of observed lines is simulated through independent `E_L`;
+(3) the infected-line fraction `xi_I` is computed; (4) the information sets
+are formed (in aggregated form as the counts `n_p`); (5) the fraction of
+ordered pairs with intersecting information sets `Theta_hat` is computed
+(diagonal pairs included).
 
-Случайность генерируется генератором `numpy.random.default_rng`. Для SI-части и
-для информационных множеств используются **два отдельных потока**, порождаемые
-из общего seed стандартным механизмом NumPy `numpy.random.SeedSequence.spawn(2)`
-(два «дочерних» потока из общего начального seed). Независимость потоков
-обеспечивается конструкцией генератора; произвольная арифметика над seed
-(например, `seed + k`) для этого не используется. Основной seed по умолчанию
-`{seed}`; повторный запуск с тем же seed полностью воспроизводит результат,
-с другим seed — независимую выборку (п. 8 ТЗ).
+Randomness is generated with `numpy.random.default_rng`. Two separate streams,
+one for the SI part and one for the information sets, are derived from the
+common seed with `numpy.random.SeedSequence.spawn(2)` (two child streams of one
+seed sequence). Independence of the streams is ensured by the generator
+construction; no ad-hoc arithmetic on the seed (e.g. `seed + k`) is used. The
+default seed is `{seed}`; rerunning with the same seed reproduces the results
+exactly, and with a different seed yields an independent sample.
 
-Доверительные интервалы построены **по независимым прогонам** (пары прямых
-внутри одного прогона зависимы и для интервалов не используются):
+Confidence intervals are built **over the independent runs** (pairs of lines
+within one run are dependent and are not used for intervals):
 
-- для средних ($\\bar\\xi_I$, $\\widehat\\Theta_q$): $\\pm 1.96\\,\\hat\\sigma/\\sqrt N$
-  (асимптотическая нормальность);
-- для выборочной дисперсии $\\widehat V_q=s^2$ (несмещённая оценка, `ddof=1`):
-  интервал строится по точной конечно-выборочной формуле дисперсии
-  несмещённой выборочной дисперсии
-  $$\\mathrm{{Var}}(s^2)=\\frac{{\\mu_4}}{{N}}-\\frac{{N-3}}{{N(N-1)}}\\sigma^4,$$
-  где $\\mu_4=N^{{-1}}\\sum_i(\\xi_i-\\bar\\xi_I)^4$ — выборочный четвёртый
-  центральный момент (оценка моментов), $\\sigma^4$ заменяется на $(s^2)^2$;
-  при $N=100000$ поправка $(N-3)/(N(N-1))$ отличается от асимптотической
-  $1/N$ на величину порядка $1/N^2$, но учтена точно. Интервал:
-  {ci_se_tex}.
-  Реализация приведена в `sim/model.py::run_experiment`; корректность интервалов
-  дополнительно проверена непараметрическим бутстрэпом (2000 ресемплов,
-  входит в набор автоматических проверок).
+- for the means (`xi_I`, `Theta_hat`): `+/- 1.96 * sigma_hat / sqrt(N)`
+  (asymptotic normality);
+- for the sample variance `V_hat = s^2` (unbiased estimator, `ddof=1`), the
+  interval uses the exact finite-sample variance of the unbiased sample
+  variance `Var(s^2) = mu_4 / N - (N - 3) * sigma^4 / (N (N - 1))`, where
+  `mu_4 = (1/N) * sum_i (xi_i - xi_mean)^4` is the fourth central sample
+  moment (method of moments) and `sigma^4` is replaced by `(s^2)^2`; at
+  `N = 100000` the correction `(N - 3) / (N (N - 1))` differs from the
+  asymptotic `1 / N` by a term of order `1 / N^2`, but is taken into account
+  exactly. The interval is `V_hat +/- 1.96 * sqrt(Var_hat(s^2))`. The
+  implementation is in `sim/model.py::run_experiment`; the intervals are
+  additionally cross-checked against a nonparametric bootstrap (2000
+  resamples, included in the automatic checks).
 
-## 7. Результаты
+## 7. Results
 
-### 7.1. Таблица результатов (п. 9 ТЗ)
+### 7.1. Result table
 
-| $q$ | $m$ | $N$ | $\\widehat V_q$ | $V_q$ | $U_q^c$ | $U_q^s$ | $\\widehat\\Theta_q$ | $\\Theta_q$ | $q\\widehat V_q$ |
+| q | m | N | V_hat_q | V_q | U_q^c | U_q^s | Theta_hat_q | Theta_q | q V_hat_q |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 {table}
 
-Здесь $U_q^c=1/(4q)$ — консервативная read-$(q+1)$ граница, требуемая ТЗ;
-$U_q^s=1/(4(q+1))$ — более сильная read-$q$ граница (см. раздел 4).
+Here `U_q^c = 1/(4q)` is the conservative read-(q+1) bound and
+`U_q^s = 1/(4(q+1))` is the stronger read-q bound (Section 4).
 
-### 7.2. Точность оценок и доверительные интервалы (95%, по прогонам)
+### 7.2. Estimate accuracy and 95% confidence intervals (over runs)
 
-| $q$ | $\\bar\\xi_I$ | $\\pm$ | $\\widehat V_q$ | $\\pm$ | $\\widehat\\Theta_q$ | $\\pm$ | $q\\widehat V_q$ | $\\pm$ |
+| q | xi_mean | +/- | V_hat_q | +/- | Theta_hat_q | +/- | q V_hat_q | +/- |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 {ci_table}
 
-Максимальное относительное расхождение экспериментальной и теоретической
-дисперсий: {rel_err_v:.2%}; для $\\Theta$: {rel_err_t:.2%}. Расхождения
-находятся в пределах статистической погрешности.
+Maximal relative deviation of the experimental variance from the theoretical
+value: {rel_err_v:.2%}; for `Theta`: {rel_err_t:.2%}. The deviations are
+within the statistical error.
 
-### 7.3. Графики
+### 7.3. Figures
 
-![Дисперсия](plots/{fig_names[0]})
+![Variance](plots/{fig_names[0]})
 
-![Средняя вероятность пересечения](plots/{fig_names[1]})
+![Mean intersection probability](plots/{fig_names[1]})
 
-![Асимптотика qV](plots/{fig_names[2]})
+![Asymptotics qV](plots/{fig_names[2]})
 
-## 8. Выводы (п. 11 ТЗ)
+## 8. Conclusions
 
-1. Все структурные тесты проходят.
-2. Реализация соответствует заданной математической модели (см. обоснование в разделе 3).
-3. Экспериментальные оценки согласуются с теоретическими значениями в пределах
-   статистической погрешности (см. 7.2).
-4. Дисперсия $\\widehat V_q$ убывает: от {_fmt(df.iloc[0]['var_xi_hat'])} при $q=2$
-   до {_fmt(df.iloc[-1]['var_xi_hat'])} при $q=32$, следуя теоретической кривой.
-5. $\\widehat\\Theta_q$ сходится к положительному значению
-   $a^2={a2:.4f}$: от {_fmt(df.iloc[0]['theta_hat'])} при $q=2$ до
-   {_fmt(df.iloc[-1]['theta_hat'])} при $q=32$.
-6. $q\\widehat V_q$ сходится к $a^2/4={asymp:.4f}$: от {_fmt(df.iloc[0]['q_var_hat'])}
-   при $q=2$ до {_fmt(df.iloc[-1]['q_var_hat'])} при $q=32$.
-7. Результаты воспроизводятся при повторном запуске с фиксированным seed.
-8. В отчёте не используется подмена экспериментальных данных теоретическими:
-   экспериментальные оценки вычисляются только по прогонам.
+1. All structural tests pass.
+2. The implementation corresponds to the specified mathematical model (see
+   the justification in Section 3).
+3. The experimental estimates agree with the theoretical values within the
+   statistical error (Section 7.2).
+4. The variance `V_hat_q` decreases: from {_fmt(df.iloc[0]['var_xi_hat'])} at
+   `q = 2` to {_fmt(df.iloc[-1]['var_xi_hat'])} at `q = 32`, following the
+   theoretical curve.
+5. `Theta_hat_q` converges to the positive value `a^2 = {a2:.4f}`: from
+   {_fmt(df.iloc[0]['theta_hat'])} at `q = 2` to
+   {_fmt(df.iloc[-1]['theta_hat'])} at `q = 32`.
+6. `q V_hat_q` converges to `a^2/4 = {asymp:.4f}`: from
+   {_fmt(df.iloc[0]['q_var_hat'])} at `q = 2` to
+   {_fmt(df.iloc[-1]['q_var_hat'])} at `q = 32`.
+7. Results are reproducible when rerunning with a fixed seed.
+8. No substitution of experimental data by theoretical values is made in the
+   report: experimental estimates are computed from the runs only.
 
-## 9. Ограничения эксперимента
+## 9. Limitations
 
-- Эксперимент не является доказательством; он лишь подтверждает согласованность
-  формул с численными расчётами.
-- Используются плоскости порядка $2^k$ (все они существуют как классические
-  дезарговы плоскости); результаты переносятся на произвольные конечные
-  проективные плоскости гипотетически.
-- Оценки $\\widehat V_q$, $\\widehat\\Theta_q$ и интервалы к ним имеют
-  асимптотический характер; при конечном $N=100000$ возможны отклонения в
-  пределах погрешности.
-- Генерация случайности использует псевдослучайный генератор
-  `numpy.random.default_rng` (PCG64), а не физический источник энтропии.
+- The experiment is not a proof; it only confirms consistency of the formulas
+  with numerical computations.
+- Planes of order `2^k` are used (all exist as classical Desarguesian planes);
+  transfer to arbitrary finite projective planes is conjectural.
+- The estimates `V_hat_q`, `Theta_hat_q` and their intervals are asymptotic in
+  nature; at finite `N = 100000` deviations within the error are possible.
+- Randomness uses the pseudorandom generator `numpy.random.default_rng`
+  (PCG64), not a physical source of entropy.
 
-## 10. Запуск (п. 10 ТЗ)
+## 10. How to run
 
 ```
-python main.py                 # полный прогон: проверки + N=100000, seed=0
+python main.py                 # full run: checks + N=100000, seed=0
 python main.py --runs 20000 --seed 42 --outdir results
-python main.py --checks-only   # только автоматические проверки
-python main.py --quick         # быстрый прогон N=5000
+python main.py --checks-only   # automatic checks only
+python main.py --quick         # quick run with N=5000
 ```
 
-Артефакты: `results.csv`, `results.json`, `results/plots/*.png`, `report.md`.
-Требования: Python 3.10+, numpy, pandas, matplotlib.
+Artifacts: `results.csv`, `results.json`, `results/plots/*.png`, `report.md`.
+Requirements: Python 3.10+, numpy, pandas, matplotlib.
 """
     path = os.path.join(outdir, "report.md")
     with open(path, "w", encoding="utf-8") as fh:
