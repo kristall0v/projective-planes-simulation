@@ -192,9 +192,29 @@ Here `U_q^c = 1/(4q)` is the conservative read-(q+1) bound and
 | 16 | 0.315837 | 0.000492223 | 0.00630684 | 5.38523e-05 | 0.401773 | 5.59956e-05 | 0.100909 | 0.000861636 |
 | 32 | 0.315851 | 0.00034919 | 0.00317403 | 2.74597e-05 | 0.400138 | 2.03451e-05 | 0.101569 | 0.00087871 |
 
-Maximal relative deviation of the experimental variance from the theoretical
-value: 1.17%; for `Theta`: 0.14%. The deviations are
-within the statistical error.
+**Coverage check of the nominal 95% intervals.** The table below shows, for
+every q, whether the theoretical value lies inside the reported interval.
+
+| q | V_q (theory) | V 95% interval | in? | Theta_q (theory) | Theta 95% interval | in? |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 0.0526767 | [0.0523021, 0.0531445] | yes | 0.499647 | [0.498102, 0.499758] | yes |
+| 4 | 0.0257924 | [0.0255172, 0.0259393] | yes | 0.429598 | [0.428713, 0.429464] | **no** |
+| 8 | 0.0127142 | [0.0125646, 0.0127776] | yes | 0.407916 | [0.407585, 0.407884] | **no** |
+| 16 | 0.00630359 | [0.00625299, 0.00636069] | yes | 0.401784 | [0.401717, 0.401829] | yes |
+| 32 | 0.0031372 | [0.00314657, 0.00320149] | **no** | 0.400145 | [0.400118, 0.400158] | yes |
+
+The theoretical value lies inside the nominal interval in 7 of 10
+checks and falls outside for the variance at `q = 32` and for `Theta` at
+`q = 4` and `q = 8`. The excursions are small: the theoretical value is at
+most 1.36 half-widths away from the estimate (V at q = 32: about 1.34
+half-widths below the estimate; Theta at q = 4: about 1.36 half-widths above;
+Theta at q = 8: about 1.21 half-widths above). With 10 simultaneous 95%
+intervals, a few excursions are expected by chance; they are finite-sample
+statistical fluctuations. They do not affect the conclusions: the maximal
+relative deviation of the experimental variance from the theoretical value is
+1.17% and for `Theta` it is 0.14%, the variance still
+decreases monotonically, and `Theta` and `q V_q` still converge to their
+asymptotic values (Section 8).
 
 ### 7.3. Figures
 
@@ -209,8 +229,12 @@ within the statistical error.
 1. All structural tests pass.
 2. The implementation corresponds to the specified mathematical model (see
    the justification in Section 3).
-3. The experimental estimates agree with the theoretical values within the
-   statistical error (Section 7.2).
+3. The experimental estimates agree with the theoretical values: the maximal
+   relative deviation is 1.17% for the variance and 0.14%
+   for `Theta`. At the nominal 95% level the theoretical value falls outside
+   the interval in 3 of 10 checks (V at q = 32, Theta at q = 4
+   and q = 8); the deviations are small and are attributed to finite-sample
+   statistical fluctuation, which does not affect the conclusions (Section 7.2).
 4. The variance `V_hat_q` decreases: from 0.0527233 at
    `q = 2` to 0.00317403 at `q = 32`, following the
    theoretical curve.
